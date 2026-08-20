@@ -1,0 +1,133 @@
+# ==========================================
+# STEP 1: IMPORT REQUIRED LIBRARIES
+# ==========================================
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+# Set style for high-quality visualizations
+sns.set_theme(style="whitegrid")
+plt.rcParams['figure.figsize'] = (10, 6)
+
+print("--- Step 1: Libraries imported successfully ---\n")
+
+
+# ==========================================
+# STEP 2: LOAD THE DATASET
+# ==========================================
+# Replace 'your_dataset.csv' with the actual path or name of your CSV file
+try:
+    df = pd.read_csv('your_dataset.csv')
+    print("--- Step 2: Dataset loaded successfully ---")
+    print(f"Dataset Shape: {df.shape[0]} rows, {df.shape[1]} columns\n")
+except FileNotFoundError:
+    print("Error: 'your_dataset.csv' not found. Please place your CSV file in the same directory.")
+
+
+# ==========================================
+# STEP 3: STATISTICAL SUMMARIES & STRUCTURAL AUDIT
+# ==========================================
+print("--- Step 3: Structural Overview ---")
+# Display structural info (Data types, entry counts)
+print(df.info())
+
+print("\n--- Summary Statistics (Numeric Features) ---")
+# Display mean, median (50%), standard deviation, min, max
+print(df.describe().T)
+
+print("\n--- Summary Statistics (Categorical Features) ---")
+# Display unique counts and most frequent values for text columns
+categorical_cols = df.select_dtypes(include=['object', 'category']).columns
+if len(categorical_cols) > 0:
+    print(df[categorical_cols].describe().T)
+else:
+    print("No categorical columns found.")
+print("\n")
+
+
+# ==========================================
+# STEP 4: DATA CLEANING (MISSING VALUES & DUPLICATES)
+# ==========================================
+print("--- Step 4: Data Cleaning ---")
+# Check for initial duplicate rows
+duplicate_count = df.duplicated().sum()
+print(f"Total duplicate rows detected: {duplicate_count}")
+if duplicate_count > 0:
+    df.drop_duplicates(inplace=True)
+    print("Dropped duplicate rows successfully.")
+
+# Check for initial missing values
+print("\nMissing values per column before cleaning:")
+print(df.isnull().sum())
+
+# Handle missing numerical values using Median imputation
+numeric_cols = df.select_dtypes(include=[np.number]).columns
+for col in numeric_cols:
+    if df[col].isnull().sum() > 0:
+        median_value = df[col].median()
+        df[col].fillna(median_value, inplace=True)
+
+# Handle missing categorical values using Mode imputation
+for col in categorical_cols:
+    if df[col].isnull().sum() > 0:
+        mode_value = df[col].mode()[0]
+        df[col].fillna(mode_value, inplace=True)
+
+print("\nMissing values remaining after cleaning:")
+print(df.isnull().sum())
+print("\n")
+
+
+# ==========================================
+# STEP 5: CORRELATION & INFLUENCING FACTORS
+# ==========================================
+print("--- Step 5: Correlation Matrix Calculation ---")
+# Isolate numeric metrics to calculate dependencies
+numeric_df = df.select_dtypes(include=[np.number])
+
+if numeric_df.shape[1] > 1:
+    corr_matrix = numeric_df.corr()
+    
+    # Generate Heatmap Graphic
+    plt.figure(figsize=(10, 8))
+    sns.heatmap(corr_matrix, annot=True, cmap='coolwarm', fmt=".2f", linewidths=0.5)
+    plt.title('Feature Correlation Matrix Heatmap', fontsize=14, pad=15)
+    plt.tight_layout()
+    plt.savefig('correlation_heatmap.png', dpi=300) # Saves copy to your GitHub directory
+    plt.show()
+else:
+    print("Not enough numeric columns available to compute a correlation matrix.")
+print("\n")
+
+
+# ==========================================
+# STEP 6: DATA VISUALIZATION (TREND IDENTIFICATION)
+# ==========================================
+print("--- Step 6: Generating Trend Visualizations ---")
+
+# Plot 1: Distribution of the first available numeric column
+target_numeric = numeric_cols[0] if len(numeric_cols) > 0 else None
+if target_numeric:
+    plt.figure(figsize=(9, 5))
+    sns.histplot(df[target_numeric], kde=True, color='skyblue')
+    plt.title(f'Distribution Profile of {target_numeric}', fontsize=14)
+    plt.xlabel(target_numeric)
+    plt.ylabel('Frequency')
+    plt.tight_layout()
+    plt.savefig('distribution_plot.png', dpi=300)
+    plt.show()
+
+# Plot 2: Relationship Scatter Plot if at least two numeric columns exist
+if len(numeric_cols) >= 2:
+    col_x, col_y = numeric_cols[0], numeric_cols[1]
+    plt.figure(figsize=(9, 5))
+    sns.scatterplot(data=df, x=col_x, y=col_y, alpha=0.7, color='darkorange')
+    plt.title(f'Bivariate Analysis: {col_x} vs {col_y}', fontsize=14)
+    plt.xlabel(col_x)
+    plt.ylabel(col_y)
+    plt.tight_layout()
+    plt.savefig('bivariate_scatter.png', dpi=300)
+    plt.show()
+
+print("\n--- EDA Pipeline Complete. Images saved locally to directory. ---")
